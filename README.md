@@ -66,6 +66,110 @@ All paths start with `https://www.uidomains.com/api/v1`.
 
 Paid plans add valuations, traffic estimates, name generation, dropped-domain data and higher limits. The [API page](https://www.uidomains.com/domain-api) has every endpoint and a request builder.
 
+## What the other endpoints return
+
+Real responses, shortened.
+
+<details>
+<summary><b>Lookalike domains</b>: typos and added words that are already registered</summary>
+
+```sh
+curl -s "https://www.uidomains.com/api/v1/domains/yourbrand.com/lookalikes" \
+  -H "Authorization: Bearer $UIDOMAINS_API_KEY"
+```
+
+```json
+{
+  "data": {
+    "domain": "yourbrand.com",
+    "checked": 225,
+    "registered": [
+      { "domain": "yourbrand-app.com", "type": "word", "firstSeen": "2026-11-28", "recent": false }
+    ]
+  }
+}
+```
+
+The names in this one are placeholders.
+</details>
+
+<details>
+<summary><b>Archive history</b>: what a site was used for</summary>
+
+```sh
+curl -s "https://www.uidomains.com/api/v1/domains/coffee.com/history" \
+  -H "Authorization: Bearer $UIDOMAINS_API_KEY"
+```
+
+```json
+{
+  "data": {
+    "domain": "coffee.com",
+    "archived": true,
+    "use": "redirect",
+    "label": "Redirected to peets.com (2026)",
+    "firstYear": 1998,
+    "lastYear": 2026
+  }
+}
+```
+</details>
+
+<details>
+<summary><b>Reverse nameserver lookup</b>: .com domains on a nameserver</summary>
+
+```sh
+curl -s "https://www.uidomains.com/api/v1/nameservers/ns1.bodis.com?limit=1000&offset=0" \
+  -H "Authorization: Bearer $UIDOMAINS_API_KEY"
+```
+
+```json
+{
+  "data": { "kind": "host", "nameserver": "ns1.bodis.com", "category": "parking", "domains": ["..."] },
+  "meta": { "total": 30025, "count": 1000, "limit": 1000, "offset": 0, "nextOffset": 1000 }
+}
+```
+
+Keep asking with `offset` set to `nextOffset` until it is `null`.
+</details>
+
+<details>
+<summary><b>Extension statistics</b>: size and growth</summary>
+
+```sh
+curl -s "https://www.uidomains.com/api/v1/tlds/xyz" \
+  -H "Authorization: Bearer $UIDOMAINS_API_KEY"
+```
+
+```json
+{
+  "data": {
+    "tld": "xyz",
+    "domains": 12868049,
+    "asOf": "2026-12-31",
+    "newPerDay": 52324,
+    "droppedPerDay": 20112,
+    "days": [ { "day": "2026-12-31", "domains": 12868049, "added": 42947, "dropped": 56561 } ]
+  }
+}
+```
+
+Daily files for every extension are in [domain-registration-statistics](https://github.com/uidomains/domain-registration-statistics).
+</details>
+
+## Ideas for what to build
+
+- **A name shortlist tool:** combine your own word lists, check them in batches and keep what is open.
+- **A brand monitor:** run `lookalikes.py` every week and compare it with last week's list.
+- **A sign-up form helper:** tell people whether the domain they typed is registered. Call the API from your server so the key stays private.
+- **A drop alert:** read `/drop-watch` each morning and message yourself the names that fit your rules.
+
+## Limits and good habits
+
+- Send names in batches of 25 rather than one at a time. Each batch counts as one request.
+- Every response has `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`. Slow down when the remaining count gets low.
+- Save results you will need again. The cache changes once a night, so checking the same name every minute tells you nothing new.
+
 ## Errors
 
 Errors come back as `{ "error": { "code": "...", "message": "..." } }`.
